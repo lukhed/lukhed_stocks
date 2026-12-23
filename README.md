@@ -167,6 +167,20 @@ daily_chart = rh.get_basic_chart_data('AAPL', span='day')
 yearly_chart = rh.get_basic_chart_data('AAPL', span='year', extended_hours=True)
 ```
 
+### Quotes
+`get_quotes` returns the current quote for one or more symbols (batched 100 per request): last
+trade, extended-hours trade, previous close, and bid/ask with sizes. Prices are floats.
+
+```python
+# {SYMBOL: quote}
+quotes = rh.get_quotes(['AAPL', 'SPY'])
+quotes['AAPL']['last_trade_price']   # 342.34
+quotes['AAPL']['previous_close']     # 341.54
+
+# A symbol Robinhood doesn't know is absent from the result
+rh.get_quotes('ZZZZQQ')  # {}
+```
+
 ### Historical Bars (OHLCV)
 `get_basic_chart_data` returns the close-price line shown on robinhood.com. For candles, use
 `get_historicals`, which returns open, high, low, close and volume for one or more symbols,

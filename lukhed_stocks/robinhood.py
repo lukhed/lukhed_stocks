@@ -259,6 +259,85 @@ class Robinhood:
 
         return out
 
+    def get_quotes(self, symbols, batch_size=100, timeout=30):
+        """
+        Retrieves the current quote (last trade, bid/ask, previous close) for one or more symbols.
+
+        Uses Robinhood's public marketdata/quotes endpoint; no authentication needed. Symbols are requested in
+        batches of `batch_size` per call.
+
+        Parameters
+        ----------
+        symbols : str or list
+            The stock symbol(s) to quote.
+        batch_size : int, optional
+            Symbols per request, by default 100.
+        timeout : int, optional
+            Seconds to wait for each request, by default 30.
+
+        Returns
+        -------
+        dict
+            {SYMBOL: quote}. A quote is a dict with:
+            - 'symbol'
+            - 'last_trade_price': last regular-session trade (float)
+            - 'last_extended_hours_trade_price': last pre/after-hours trade (float or None)
+            - 'last_non_reg_trade_price': last trade outside the regular session (float or None)
+            - 'previous_close', 'adjusted_previous_close' (floats), 'previous_close_date' ('YYYY-MM-DD')
+            - 'bid_price', 'ask_price' (floats), 'bid_size', 'ask_size' (ints)
+            - 'trading_halted', 'has_traded' (bools), 'state' (e.g. 'active')
+            - 'updated_at', 'venue_last_trade_time', 'venue_last_non_reg_trade_time' (ISO timestamps)
+            - 'instrument_id'
+            A symbol Robinhood does not know is absent from the result rather than present as None.
+        """
+        symbol_list = [s.upper() for s in self._parse_symbol_input(symbols)]
+        url = 'https://api.robinhood.com/marketdata/quotes/'
+
+        def _float(v):
+            return float(v) if v not in (None, '') else None
+
+        def _int(v):
+            return int(v) if v not in (None, '') else None
+
+        out = {}
+        for i in range(0, len(symbol_list), batch_size):
+            batch = symbol_list[i:i + batch_size]
+            r = rC.request_json(
+                url=url,
+                method="GET",
+                params={"symbols": ",".join(batch)},
+                add_user_agent=self.add_user_agent,
+                timeout=timeout
+            )
+            if self.api_delay:
+                tC.sleep(self.api_delay)
+
+            for q in (r or {}).get('results') or []:
+                if not q or not q.get('symbol'):
+                    continue
+                out[q['symbol'].upper()] = {
+                    'symbol': q['symbol'].upper(),
+                    'last_trade_price': _float(q.get('last_trade_price')),
+                    'last_extended_hours_trade_price': _float(q.get('last_extended_hours_trade_price')),
+                    'last_non_reg_trade_price': _float(q.get('last_non_reg_trade_price')),
+                    'previous_close': _float(q.get('previous_close')),
+                    'adjusted_previous_close': _float(q.get('adjusted_previous_close')),
+                    'previous_close_date': q.get('previous_close_date'),
+                    'bid_price': _float(q.get('bid_price')),
+                    'bid_size': _int(q.get('bid_size')),
+                    'ask_price': _float(q.get('ask_price')),
+                    'ask_size': _int(q.get('ask_size')),
+                    'trading_halted': q.get('trading_halted'),
+                    'has_traded': q.get('has_traded'),
+                    'state': q.get('state'),
+                    'updated_at': q.get('updated_at'),
+                    'venue_last_trade_time': q.get('venue_last_trade_time'),
+                    'venue_last_non_reg_trade_time': q.get('venue_last_non_reg_trade_time'),
+                    'instrument_id': q.get('instrument_id'),
+                }
+
+        return out
+
 
     ###################
     # Lists
