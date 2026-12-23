@@ -35,7 +35,7 @@ obtaining ticker lists and a unified interface for real-time quotes, price histo
 - [Schwab Wrapper](#schwab-wrapper) - Wrapper for [schwab-py wrapper](https://pypi.org/project/schwab-py/). Adds key 
   management and convenience functions to the unopinionated wrapper which provides auth, quotes, history, options, account info and more.
 - [Robinhood Wrapper](#robinhood-wrapper) - Wrapper for Robinhood's public API endpoints. Provides access to stock 
-  data, fundamentals, charts, and popular stock lists without requiring authentication. Auth methods coming later.
+  data, quotes, fundamentals, charts, historical bars, and popular stock lists without requiring authentication. Auth methods coming later.
 - [Webull Wrapper](#webull-wrapper) - Wrapper for Webull's public API endpoints. Provides access to real-time quotes, 
   price history, and index data without requiring authentication.
 - [Polygon.io Wrapper](#polygonio-wrapper) - Wrapper for Polygon.io's API. Provides free access to market status and holiday information with up to 5 API requests per minute and 500 requests per day.
@@ -165,6 +165,20 @@ fundamentals = rh.get_fundamentals('AAPL')
 # Get chart data for different time spans
 daily_chart = rh.get_basic_chart_data('AAPL', span='day')
 yearly_chart = rh.get_basic_chart_data('AAPL', span='year', extended_hours=True)
+```
+
+### Quotes
+`get_quotes` returns the current quote for one or more symbols (batched 100 per request): last
+trade, extended-hours trade, previous close, and bid/ask with sizes. Prices are floats.
+
+```python
+# {SYMBOL: quote}
+quotes = rh.get_quotes(['AAPL', 'SPY'])
+quotes['AAPL']['last_trade_price']   # 342.34
+quotes['AAPL']['previous_close']     # 341.54
+
+# A symbol Robinhood doesn't know is absent from the result
+rh.get_quotes('ZZZZQQ')  # {}
 ```
 
 ### Historical Bars (OHLCV)
